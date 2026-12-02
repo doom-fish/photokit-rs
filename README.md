@@ -17,6 +17,20 @@ photokit = "0.5.4"
 - Xcode or the Swift toolchain: `build.rs` builds the Swift bridge with `swift build`.
 - Photos access. Apps need `NSPhotoLibraryUsageDescription` (and `NSPhotoLibraryAddUsageDescription` for add-only access) in `Info.plist`; sandboxed apps also need the `com.apple.security.personal-information.photos-library` entitlement. Command-line tools get the system prompt attributed to the terminal that runs them. `request_authorization` shows that prompt; the blocking variant waits up to 30 seconds for an answer and the async one until the user responds.
 
+Build an `x86_64` macOS binary with a deployment target of macOS 13.0 or later. Rust builds
+`x86_64` macOS binaries for macOS 10.12 by default. With that target, the binary loads the Swift runtime
+through `@rpath` and stops at launch with an error such as
+`Library not loaded: @rpath/libswiftCore.dylib`. Set `MACOSX_DEPLOYMENT_TARGET=13.0` in the
+environment, or set it for the project in `.cargo/config.toml`:
+
+```toml
+[env]
+MACOSX_DEPLOYMENT_TARGET = "13.0"
+```
+
+Cargo does not link the binary again when only this variable changes, so run `cargo clean`
+after you set it.
+
 ## Threading
 
 - Image and image data requests (`request_image`, `request_image_data` and their async versions) run as synchronous PhotoKit requests on a background queue, so they complete on any thread without a main run loop. `cancel()` returns the cancelled result at once: a queued request is skipped and an iCloud download stops, while a decode that has already started finishes in the background.
